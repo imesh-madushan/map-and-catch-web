@@ -4,8 +4,8 @@ function App() {
 
   return (
     <main className="app">
-      <h1>FishQuest</h1>
-      <p>This is the initialization of the FishQuest web application.</p>
+      <h1>Map &amp; Catch</h1>
+      <p>Explore countries and play the optional Fish bonus. The game is coming soon.</p>
     </main>
   )
 }
