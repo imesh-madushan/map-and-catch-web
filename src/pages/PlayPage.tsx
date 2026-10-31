@@ -3,8 +3,10 @@ import type { ReactNode } from 'react'
 import { ApiError } from '../api/http.ts'
 import { answerWorld, getLevels, readyRound, resetLevel, skipBonus, startLevel } from '../api/game.ts'
 import type { GameState, LevelView, Question } from '../api/game.ts'
+import { DevBadge } from '../components/DevBadge.tsx'
 import { Hearts } from '../components/Hearts.tsx'
 import { Link } from '../components/Link.tsx'
+import { isLocal } from '../config.ts'
 import { formatTime } from '../format.ts'
 import { navigate } from '../router.ts'
 import { loadSession } from '../session.ts'
@@ -23,6 +25,7 @@ function Bar({ game, settings, left }: { game: GameState; settings: LevelView; l
         ← Levels
       </Link>
       <span className="play-level">Level {game.levelNo}</span>
+      <DevBadge />
       <Hearts left={game.heartsRemaining} total={settings.startingHearts} />
       <span className="play-points">{game.points} pts</span>
       {left !== null && <span className={lowTime ? 'play-timer play-timer-low' : 'play-timer'}>{formatTime(left)}</span>}
@@ -160,9 +163,16 @@ function QuestionScreen({
         </div>
       )}
       <h2 className="question">{question.prompt}</h2>
+      {isLocal && question.answer && <p className="dev-chip">DEV · answer: {question.answer}</p>}
       <div className="options">
         {question.options.map((option) => (
-          <button key={option} className="option" type="button" disabled={busy} onClick={() => onChoose(option)}>
+          <button
+            key={option}
+            className={isLocal && option === question.answer ? 'option option-dev-answer' : 'option'}
+            type="button"
+            disabled={busy}
+            onClick={() => onChoose(option)}
+          >
             {option}
           </button>
         ))}

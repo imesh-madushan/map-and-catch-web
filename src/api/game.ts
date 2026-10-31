@@ -22,13 +22,21 @@ export type LevelView = {
 export type Question = {
   id: number
   gameType: 'WORLD' | 'FISH_BONUS'
-  questionType: 'FLAG_TO_COUNTRY' | 'CAPITAL_TO_COUNTRY' | 'COUNTRY_TO_CAPITAL' | 'FISH_COUNT'
+  questionType:
+    | 'FLAG_TO_COUNTRY'
+    | 'CAPITAL_TO_COUNTRY'
+    | 'COUNTRY_TO_CAPITAL'
+    | 'REGION_OF_COUNTRY'
+    | 'CURRENCY_OF_COUNTRY'
+    | 'FISH_COUNT'
   status: 'PREPARED' | 'ACTIVE' | 'COMPLETED' | 'TIMED_OUT' | 'ABANDONED'
   prompt: string | null
   imageUrl: string | null
   options: string[]
   shownAt: string | null
   deadlineAt: string | null
+  // Only sent when the backend runs with ENVIRONMENT=local.
+  answer?: string
 }
 
 export type GameState = {

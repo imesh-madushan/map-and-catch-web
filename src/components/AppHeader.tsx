@@ -1,5 +1,6 @@
 import { navigate } from '../router.ts'
 import { clearSession } from '../session.ts'
+import { DevBadge } from './DevBadge.tsx'
 import { Link } from './Link.tsx'
 import { Logo } from './Logo.tsx'
 
@@ -14,6 +15,7 @@ export function AppHeader({ displayName, username }: { displayName: string; user
       <Link to="/dashboard" className="app-logo" label="Map & Catch home">
         <Logo />
       </Link>
+      <DevBadge />
       <div className="app-user">
         <span className="app-who">
           <span className="app-name">{displayName}</span>

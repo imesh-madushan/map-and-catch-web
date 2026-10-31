@@ -481,3 +481,30 @@
   font-weight: 600;
   color: var(--brand-eyebrow);
 }
+
+/* Developer help, shown only when ENVIRONMENT=local */
+
+.dev-badge {
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #5a3b00;
+  background: var(--gold);
+  border-radius: 999px;
+}
+
+.dev-chip {
+  justify-self: center;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #5a3b00;
+  background: var(--gold);
+  border-radius: 999px;
+}
+
+.option-dev-answer {
+  outline: 3px dashed var(--gold);
+  outline-offset: 3px;
+}
