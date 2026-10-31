@@ -1,17 +1,7 @@
+import { HeartIcon } from './HeartIcon.tsx'
 import { Logo } from './Logo.tsx'
 
 export type AuthMode = 'login' | 'register'
-
-function Heart({ filled }: { filled: boolean }) {
-  return (
-    <svg className="heart" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11Z"
-        fill={filled ? 'var(--heart)' : 'rgba(255,255,255,0.18)'}
-      />
-    </svg>
-  )
-}
 
 // A small made-up round so players see what the game looks like before they sign in.
 function RoundPreview() {
@@ -19,9 +9,9 @@ function RoundPreview() {
     <div className="preview" aria-hidden="true">
       <div className="preview-bar">
         <span className="preview-hearts">
-          <Heart filled />
-          <Heart filled />
-          <Heart filled={false} />
+          <HeartIcon broken={false} color="var(--heart)" />
+          <HeartIcon broken={false} color="var(--heart)" />
+          <HeartIcon broken color="rgba(255,255,255,0.18)" />
         </span>
         <span className="preview-pill">Level 3</span>
         <span className="preview-pill preview-time">0:24</span>
