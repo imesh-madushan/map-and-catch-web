@@ -408,7 +408,7 @@
 
 .button:disabled {
   opacity: 0.75;
-  cursor: progress;
+  cursor: default;
 }
 
 .button-quiet {
