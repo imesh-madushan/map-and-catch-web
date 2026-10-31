@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.API_URL ?? 'http://localhost:8080'
+import { API_URL } from '../config.ts'
 
 export class ApiError extends Error {
   status: number

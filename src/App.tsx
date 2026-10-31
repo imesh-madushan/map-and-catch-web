@@ -1,5 +1,3 @@
-import './auth.css'
-import './game.css'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { PlayPage } from './pages/PlayPage.tsx'
