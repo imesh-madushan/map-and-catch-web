@@ -42,8 +42,8 @@ function RoundPreview() {
 }
 
 const STEPS = [
-  ['See a flag', 'Every round shows you a clue.'],
-  ['Guess it fast', 'Answer before the timer runs out.'],
+  ['Get a clue', 'Every round points you to a country.'],
+  ['Make your guess', 'Answer before the timer runs out.'],
   ['Climb the board', 'Earn points, keep your hearts, beat other players.'],
 ]
 
@@ -72,7 +72,7 @@ export function BrandPanel({ mode }: { mode: AuthMode }) {
         <h2 className="brand-headline">
           {mode === 'login' ? (
             <>
-              Spot the flag.
+              Guess the place.
               <br />
               Beat the clock.
             </>

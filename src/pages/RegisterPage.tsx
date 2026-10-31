@@ -76,7 +76,7 @@ export function RegisterPage() {
       subtitle={
         Object.values(errors).some(Boolean)
           ? 'Fix the highlighted details to continue.'
-          : 'Pick a name, guess flags and climb the leaderboard.'
+          : 'Pick a name, play rounds and climb the leaderboard.'
       }
       note="Your progress, hearts and scores are saved to this account."
     >
