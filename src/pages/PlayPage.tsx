@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { ApiError } from '../api/http.ts'
 import { answerWorld, getLevels, readyRound, resetLevel, skipBonus, startLevel } from '../api/game.ts'
 import type { GameState, LevelView, Question } from '../api/game.ts'
 import { Hearts } from '../components/Hearts.tsx'
@@ -42,9 +43,25 @@ function Progress({ game }: { game: GameState }) {
   )
 }
 
+// A retry needs a new address, or the browser reuses the stuck request and sends nothing.
+function withRetry(url: string, attempt: number) {
+  return attempt === 0 ? url : `${url}${url.includes('?') ? '&' : '?'}retry=${attempt}`
+}
+
 // The question is prepared without a timer. Ready stays off until the picture has loaded.
-function ReadyScreen({ question, busy, onReady }: { question: Question; busy: boolean; onReady: () => void }) {
-  const [loaded, setLoaded] = useState(false)
+function ReadyScreen({
+  question,
+  busy,
+  onReady,
+  onLoaded,
+}: {
+  question: Question
+  busy: boolean
+  onReady: () => void
+  onLoaded: (src: string) => void
+}) {
+  // Capital questions have no picture, so there is nothing to wait for.
+  const [loaded, setLoaded] = useState(!question.imageUrl)
   const [failed, setFailed] = useState(false)
   const [slow, setSlow] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -56,6 +73,22 @@ function ReadyScreen({ question, busy, onReady }: { question: Question; busy: bo
   }, [attempt])
 
   const stuck = !loaded && (failed || slow)
+  const src = question.imageUrl ? withRetry(question.imageUrl, attempt) : null
+
+  const image = useRef<HTMLImageElement>(null)
+
+  const finish = (loadedSrc: string) => {
+    setLoaded(true)
+    onLoaded(loadedSrc)
+  }
+
+  // A picture the browser already has can be complete before any load event arrives.
+  useEffect(() => {
+    if (src && image.current?.complete && image.current.naturalWidth > 0) {
+      setLoaded(true)
+      onLoaded(src)
+    }
+  }, [src, onLoaded])
 
   return (
     <div className="stage">
@@ -67,17 +100,14 @@ function ReadyScreen({ question, busy, onReady }: { question: Question; busy: bo
           {stuck ? 'The clue is taking too long to load.' : loaded ? 'Your clue is ready.' : 'Loading your clue…'}
         </span>
         {/* Loaded out of sight so the clue appears the moment the timer starts. */}
-        {question.imageUrl && (
+        {src && (
           <img
             key={attempt}
-            ref={(image) => {
-              // A picture the browser already has can finish before React listens for it.
-              if (image?.complete && image.naturalWidth > 0) setLoaded(true)
-            }}
-            src={question.imageUrl}
+            ref={image}
+            src={src}
             alt=""
             className="picture-image picture-hidden"
-            onLoad={() => setLoaded(true)}
+            onLoad={() => finish(src)}
             onError={() => setFailed(true)}
           />
         )}
@@ -106,11 +136,13 @@ function ReadyScreen({ question, busy, onReady }: { question: Question; busy: bo
 
 function QuestionScreen({
   question,
+  imageSrc,
   busy,
   feedback,
   onChoose,
 }: {
   question: Question
+  imageSrc: string | null
   busy: boolean
   feedback: Feedback
   onChoose: (choice: string) => void
@@ -122,9 +154,9 @@ function QuestionScreen({
           Not quite. You lost a heart, try again.
         </p>
       )}
-      {question.imageUrl && (
+      {imageSrc && (
         <div className="picture">
-          <img src={question.imageUrl} alt="Clue for this question" className="picture-image" />
+          <img src={imageSrc} alt="Clue for this question" className="picture-image" />
         </div>
       )}
       <h2 className="question">{question.prompt}</h2>
@@ -167,6 +199,8 @@ export function PlayPage({ level }: { level: number }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [busy, setBusy] = useState(false)
+  // The address that actually loaded, so the question shows the same picture the Ready step fetched.
+  const [clue, setClue] = useState<{ id: number; src: string } | null>(null)
 
   const question = game?.question ?? null
   const left = useSecondsLeft(question?.status === 'ACTIVE' ? question.deadlineAt : null)
@@ -219,6 +253,15 @@ export function PlayPage({ level }: { level: number }) {
       await action()
     } catch (reason) {
       setNotice(message(reason))
+
+      // The server moved on (for example the round was released), so show what it has now.
+      if (reason instanceof ApiError && reason.status === 409) {
+        try {
+          setGame(await startLevel(level))
+        } catch {
+          // Keep the message above.
+        }
+      }
     } finally {
       setBusy(false)
     }
@@ -232,7 +275,18 @@ export function PlayPage({ level }: { level: number }) {
 
   const ready = () =>
     run(async () => {
-      if (question) setGame(await readyRound(question.id))
+      if (!question) return
+
+      const state = await readyRound(question.id)
+
+      if (state.question?.status === 'ACTIVE') {
+        setGame(state)
+        return
+      }
+
+      // The prepared question expired while the player was away, so the server released it.
+      setGame(await startLevel(level))
+      setNotice('That question expired while you were away. Here is a new one.')
     })
 
   const choose = (choice: string) =>
@@ -245,6 +299,7 @@ export function PlayPage({ level }: { level: number }) {
 
   const skip = () =>
     run(async () => {
+      setFeedback(null)
       setGame(await skipBonus(level))
     })
 
@@ -328,9 +383,25 @@ export function PlayPage({ level }: { level: number }) {
       </Result>
     )
   } else if (question?.status === 'PREPARED') {
-    body = <ReadyScreen key={question.id} question={question} busy={busy} onReady={ready} />
+    body = (
+      <ReadyScreen
+        key={question.id}
+        question={question}
+        busy={busy}
+        onReady={ready}
+        onLoaded={(src) => setClue((current) => (current?.id === question.id && current.src === src ? current : { id: question.id, src }))}
+      />
+    )
   } else if (question?.status === 'ACTIVE') {
-    body = <QuestionScreen question={question} busy={busy} feedback={feedback} onChoose={choose} />
+    body = (
+      <QuestionScreen
+        question={question}
+        imageSrc={clue?.id === question.id ? clue.src : question.imageUrl}
+        busy={busy}
+        feedback={feedback}
+        onChoose={choose}
+      />
+    )
   } else if (feedback?.kind === 'correct') {
     body = (
       <Result tone="good" title="Correct!" text={`+${feedback.points} points`}>
