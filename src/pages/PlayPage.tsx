@@ -46,7 +46,16 @@ function Progress({ game }: { game: GameState }) {
 function ReadyScreen({ question, busy, onReady }: { question: Question; busy: boolean; onReady: () => void }) {
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [slow, setSlow] = useState(false)
   const [attempt, setAttempt] = useState(0)
+
+  // Never leave the player waiting forever on a picture that is stuck.
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 10000)
+    return () => clearTimeout(timer)
+  }, [attempt])
+
+  const stuck = !loaded && (failed || slow)
 
   return (
     <div className="stage">
@@ -55,12 +64,16 @@ function ReadyScreen({ question, busy, onReady }: { question: Question; busy: bo
           ?
         </span>
         <span className="picture-wait">
-          {failed ? 'The clue did not load.' : loaded ? 'Your clue is ready.' : 'Loading your clue…'}
+          {stuck ? 'The clue is taking too long to load.' : loaded ? 'Your clue is ready.' : 'Loading your clue…'}
         </span>
         {/* Loaded out of sight so the clue appears the moment the timer starts. */}
         {question.imageUrl && (
           <img
             key={attempt}
+            ref={(image) => {
+              // A picture the browser already has can finish before React listens for it.
+              if (image?.complete && image.naturalWidth > 0) setLoaded(true)
+            }}
             src={question.imageUrl}
             alt=""
             className="picture-image picture-hidden"
@@ -70,12 +83,13 @@ function ReadyScreen({ question, busy, onReady }: { question: Question; busy: bo
         )}
       </div>
       <p className="stage-hint">The clue is revealed and your timer starts when you press Ready.</p>
-      {failed ? (
+      {stuck ? (
         <button
           className="button"
           type="button"
           onClick={() => {
             setFailed(false)
+            setSlow(false)
             setAttempt(attempt + 1)
           }}
         >
