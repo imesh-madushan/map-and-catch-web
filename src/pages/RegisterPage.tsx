@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ApiError, register } from '../api/auth.ts'
+import { ApiError } from '../api/http.ts'
+import { register } from '../api/auth.ts'
 import { AuthShell } from '../components/AuthShell.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { navigate } from '../router.ts'
