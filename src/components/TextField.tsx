@@ -13,6 +13,7 @@ type Props = {
   error?: string
   hint?: string
   autoFocus?: boolean
+  disabled?: boolean
 }
 
 export function TextField({
@@ -27,6 +28,7 @@ export function TextField({
   error,
   hint,
   autoFocus,
+  disabled,
 }: Props) {
   const [visible, setVisible] = useState(false)
   const isPassword = type === 'password'
@@ -47,6 +49,7 @@ export function TextField({
           placeholder={placeholder}
           autoComplete={autoComplete}
           autoFocus={autoFocus}
+          disabled={disabled}
           spellCheck={false}
           autoCapitalize="none"
           aria-invalid={error ? true : undefined}

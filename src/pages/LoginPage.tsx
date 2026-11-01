@@ -16,6 +16,7 @@ export function LoginPage() {
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [passwordChanged] = useState(() => new URLSearchParams(window.location.search).get('password') === 'changed')
 
   useEffect(() => {
     document.title = 'Sign in · Map & Catch'
@@ -68,6 +69,12 @@ export function LoginPage() {
       note="Your level and progress are saved while you are away."
     >
       <form className="form" onSubmit={submit} noValidate>
+        {passwordChanged && !formError && (
+          <p className="notice-ok" role="status">
+            Password updated. Sign in with your new password.
+          </p>
+        )}
+
         {formError && (
           <p className="banner" role="alert">
             {formError}
