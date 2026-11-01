@@ -1,10 +1,29 @@
-import { navigate } from '../router.ts'
+import { navigate, usePath } from '../router.ts'
 import { clearSession } from '../session.ts'
 import { DevBadge } from './DevBadge.tsx'
 import { Link } from './Link.tsx'
 import { Logo } from './Logo.tsx'
 
+const LINKS = [
+  ['/dashboard', 'Levels'],
+  ['/leaderboard', 'Leaderboard'],
+  ['/profile', 'Profile'],
+]
+
+function initials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((word) => word[0].toUpperCase())
+      .join('') || '?'
+  )
+}
+
 export function AppHeader({ displayName, username }: { displayName: string; username: string }) {
+  const path = usePath()
+
   const signOut = () => {
     clearSession()
     navigate('/login')
@@ -16,7 +35,17 @@ export function AppHeader({ displayName, username }: { displayName: string; user
         <Logo />
       </Link>
       <DevBadge />
+      <nav className="app-nav" aria-label="Main">
+        {LINKS.map(([to, label]) => (
+          <Link key={to} to={to} className={path.startsWith(to) ? 'app-nav-link app-nav-active' : 'app-nav-link'}>
+            {label}
+          </Link>
+        ))}
+      </nav>
       <div className="app-user">
+        <span className="avatar" aria-hidden="true">
+          {initials(displayName)}
+        </span>
         <span className="app-who">
           <span className="app-name">{displayName}</span>
           <span className="app-handle">@{username}</span>
