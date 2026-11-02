@@ -17,6 +17,16 @@ export type LeaderboardEntry = {
   levelNo: number
 }
 
+export type SignIn = {
+  ip: string
+  location: string
+  countryCode: string
+  latitude: number | null
+  longitude: number | null
+  device: string
+  at: string
+}
+
 export function getProfile() {
   return call<Profile>('GET', '/me')
 }
@@ -28,6 +38,11 @@ export function updateDisplayName(displayName: string) {
 // The server ends every older session on success, so the player signs in again afterwards.
 export function changePassword(currentPassword: string, newPassword: string) {
   return call<null>('PUT', '/me/password', { currentPassword, newPassword })
+}
+
+// The latest sign ins of this account, newest first.
+export function getLogins() {
+  return call<SignIn[]>('GET', '/me/logins')
 }
 
 // No level means the overall ranking.

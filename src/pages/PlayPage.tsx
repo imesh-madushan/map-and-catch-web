@@ -5,6 +5,7 @@ import { answerWorld, getLevels, readyRound, resetLevel, skipBonus, startLevel }
 import type { GameState, LevelView, Question } from '../api/game.ts'
 import { DevBadge } from '../components/DevBadge.tsx'
 import { Hearts } from '../components/Hearts.tsx'
+import { LiveNotices } from '../components/LiveNotices.tsx'
 import { Link } from '../components/Link.tsx'
 import { isLocal } from '../config.ts'
 import { formatTime } from '../format.ts'
@@ -436,6 +437,7 @@ export function PlayPage({ level }: { level: number }) {
 
   return (
     <div className="play">
+      <LiveNotices token={session.token} />
       <Bar game={game} settings={settings} left={left} />
       <Progress game={game} />
       {notice && (
