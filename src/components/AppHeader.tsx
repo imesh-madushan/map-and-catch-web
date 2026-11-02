@@ -43,13 +43,15 @@ export function AppHeader({ displayName, username }: { displayName: string; user
         ))}
       </nav>
       <div className="app-user">
-        <span className="avatar" aria-hidden="true">
-          {initials(displayName)}
-        </span>
-        <span className="app-who">
-          <span className="app-name">{displayName}</span>
-          <span className="app-handle">@{username}</span>
-        </span>
+        <Link to="/profile" className="app-profile" label="Open your profile">
+          <span className="avatar" aria-hidden="true">
+            {initials(displayName)}
+          </span>
+          <span className="app-who">
+            <span className="app-name">{displayName}</span>
+            <span className="app-handle">@{username}</span>
+          </span>
+        </Link>
         <button className="button-small" type="button" onClick={signOut}>
           Sign out
         </button>

@@ -16,6 +16,7 @@ export function LoginPage() {
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [signedOut] = useState(() => new URLSearchParams(window.location.search).get('signedOut') === '1')
   const [passwordChanged] = useState(() => new URLSearchParams(window.location.search).get('password') === 'changed')
 
   useEffect(() => {
@@ -72,6 +73,12 @@ export function LoginPage() {
         {passwordChanged && !formError && (
           <p className="notice-ok" role="status">
             Password updated. Sign in with your new password.
+          </p>
+        )}
+
+        {signedOut && !passwordChanged && !formError && (
+          <p className="notice-ok" role="status">
+            You were signed out from another device. Sign in again to continue.
           </p>
         )}
 

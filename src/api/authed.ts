@@ -3,7 +3,7 @@ import { clearSession, loadSession } from '../session.ts'
 import { ApiError, request } from './http.ts'
 
 // Every call after signing in needs the player's token. An expired or missing session sends them back to sign in.
-export async function call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const session = loadSession()
 
   if (!session) {

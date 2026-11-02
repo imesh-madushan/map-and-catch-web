@@ -11,7 +11,7 @@ export class ApiError extends Error {
 
 type Options = { body?: unknown; token?: string; headers?: Record<string, string> }
 
-export async function request<T>(method: 'GET' | 'POST' | 'PUT', path: string, options: Options = {}): Promise<T> {
+export async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, options: Options = {}): Promise<T> {
   const headers: Record<string, string> = { ...options.headers }
 
   if (options.body !== undefined) {

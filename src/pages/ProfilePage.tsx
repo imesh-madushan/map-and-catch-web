@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { getLeaderboard, getLogins, getProfile, updateDisplayName } from '../api/account.ts'
-import type { LeaderboardEntry, Profile, SignIn } from '../api/account.ts'
+import { getLeaderboard, getProfile, updateDisplayName } from '../api/account.ts'
+import type { LeaderboardEntry, Profile } from '../api/account.ts'
 import { getLevels } from '../api/game.ts'
 import type { LevelView } from '../api/game.ts'
 import { AppLayout } from '../components/AppLayout.tsx'
 import { Link } from '../components/Link.tsx'
+import { SessionsCard } from '../components/SessionsCard.tsx'
 import { TextField } from '../components/TextField.tsx'
-import { formatAgo } from '../format.ts'
 import { navigate } from '../router.ts'
 import { saveSession } from '../session.ts'
 import type { Session } from '../session.ts'
@@ -89,7 +89,6 @@ export function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [levels, setLevels] = useState<LevelView[]>([])
   const [board, setBoard] = useState<LeaderboardEntry[] | null>(null)
-  const [logins, setLogins] = useState<SignIn[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -101,13 +100,12 @@ export function ProfilePage() {
 
     let cancelled = false
 
-    Promise.all([getProfile(), getLevels(), getLeaderboard(null), getLogins().catch(() => [] as SignIn[])])
-      .then(([account, list, ranking, signIns]) => {
+    Promise.all([getProfile(), getLevels(), getLeaderboard(null)])
+      .then(([account, list, ranking]) => {
         if (cancelled) return
         setProfile(account)
         setLevels(list)
         setBoard(ranking)
-        setLogins(signIns)
       })
       .catch((reason: unknown) => {
         if (!cancelled) setError(reason instanceof Error ? reason.message : 'Could not load your profile.')
@@ -174,24 +172,7 @@ export function ProfilePage() {
             </Link>
           </section>
 
-          <section className="panel-card panel-wide">
-            <p className="eyebrow">Recent sign-ins</p>
-            {logins.length === 0 ? (
-              <p className="muted">No sign-ins recorded yet.</p>
-            ) : (
-              <ul className="signins">
-                {logins.map((signIn) => (
-                  <li key={`${signIn.at}-${signIn.ip}`}>
-                    <strong>{signIn.location}</strong>
-                    <span className="muted">
-                      {signIn.device} · {signIn.ip} · {formatAgo(signIn.at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="muted">If one of these is not you, change your password. That also signs out every other device.</p>
-          </section>
+          <SessionsCard />
 
           <section className="panel-card panel-wide">
             <p className="eyebrow">Account security</p>

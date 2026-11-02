@@ -45,6 +45,32 @@ export function getLogins() {
   return call<SignIn[]>('GET', '/me/logins')
 }
 
+export type DeviceSession = {
+  id: string
+  current: boolean
+  device: string
+  location: string
+  ip: string
+  startedAt: string
+  lastSeenAt: string
+}
+
+// olderAllowedAt: from then on this device may sign out older ones, with the password.
+export type SessionList = { sessions: DeviceSession[]; olderAllowedAt: string }
+
+export function getSessions() {
+  return call<SessionList>('GET', '/me/sessions')
+}
+
+// A newer session can be signed out without a password. An older one needs it.
+export function signOutSession(id: string, password?: string) {
+  return call<null>('DELETE', `/me/sessions/${id}`, password === undefined ? undefined : { password })
+}
+
+export function signOutOtherSessions(password: string) {
+  return call<null>('DELETE', '/me/sessions', { password })
+}
+
 // No level means the overall ranking.
 export function getLeaderboard(level: number | null) {
   return call<LeaderboardEntry[]>('GET', level === null ? '/leaderboard' : `/leaderboard?level=${level}`)

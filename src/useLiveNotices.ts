@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { readStream } from './api/live.ts'
 import { ApiError } from './api/http.ts'
 import type { SignIn } from './api/account.ts'
+import { navigate } from './router.ts'
+import { clearSession } from './session.ts'
 
 export type Notice = SignIn & { id: string }
 
@@ -38,6 +40,14 @@ export function useLiveNotices(token: string) {
             (name, data) => {
               if (name === 'ready') {
                 wait = FIRST_WAIT
+              }
+
+              // Another device signed this one out, so the token no longer works.
+              if (name === 'signed-out') {
+                controller.abort()
+                clearSession()
+                navigate('/login?signedOut=1')
+                return
               }
 
               if (name === 'login') {
