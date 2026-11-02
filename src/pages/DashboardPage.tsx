@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { getLevels } from '../api/game.ts'
+import { getLevels, replayLevel } from '../api/game.ts'
 import type { LevelView } from '../api/game.ts'
 import { AppLayout } from '../components/AppLayout.tsx'
 import { Hearts } from '../components/Hearts.tsx'
 import { Link } from '../components/Link.tsx'
 import { formatTime } from '../format.ts'
+import { navigate } from '../router.ts'
 import { useSession } from '../useSession.ts'
 
 function actionLabel(level: LevelView) {
@@ -12,6 +13,23 @@ function actionLabel(level: LevelView) {
 }
 
 function LevelCard({ level }: { level: LevelView }) {
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const replay = async () => {
+    setBusy(true)
+    setProblem(null)
+
+    try {
+      await replayLevel(level.levelNo)
+      navigate(`/play/${level.levelNo}`)
+    } catch (reason) {
+      setProblem(reason instanceof Error ? reason.message : 'Something went wrong. Please try again.')
+      setBusy(false)
+    }
+  }
+
   const locked = level.state === 'LOCKED'
   const done = level.state === 'COMPLETED'
   // An older server does not send the progress fields, so show nothing rather than blanks.
@@ -52,11 +70,40 @@ function LevelCard({ level }: { level: LevelView }) {
         )}
       </div>
       {locked && <span className="level-status">Locked</span>}
-      {done && <span className="level-status level-status-done">Completed</span>}
+      {done && (
+        <div className="level-side">
+          <span className="level-status level-status-done">Completed</span>
+          {!asking && (
+            <button className="button-small" type="button" onClick={() => setAsking(true)}>
+              Replay
+            </button>
+          )}
+        </div>
+      )}
       {!locked && !done && (
         <Link to={`/play/${level.levelNo}`} className="button-play">
           {actionLabel(level)}
         </Link>
+      )}
+      {asking && (
+        <div className="leave-box level-replay">
+          <p>
+            <strong>Play Level {level.levelNo} again?</strong> Your points for this level are removed now. Only your new play counts.
+          </p>
+          {problem && (
+            <p className="banner" role="alert">
+              {problem}
+            </p>
+          )}
+          <div className="notice-actions">
+            <button className="button-small button-danger" type="button" disabled={busy} onClick={() => void replay()}>
+              Clear my points and replay
+            </button>
+            <button className="button-small" type="button" disabled={busy} onClick={() => setAsking(false)}>
+              Keep my score
+            </button>
+          </div>
+        </div>
       )}
     </li>
   )

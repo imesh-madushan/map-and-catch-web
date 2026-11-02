@@ -994,3 +994,22 @@
 .app-profile:hover .app-name {
   text-decoration: underline;
 }
+
+.level-side {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+.level-replay {
+  flex-basis: 100%;
+  text-align: left;
+}
+
+.level-replay .notice-actions {
+  justify-content: flex-start;
+}
+
+.level:has(.level-replay) {
+  flex-wrap: wrap;
+}

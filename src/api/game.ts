@@ -73,6 +73,11 @@ export function resetLevel(levelNo: number) {
   return call<GameState>('POST', `/levels/${levelNo}/reset`)
 }
 
+// Plays a finished level again. The server clears the points of the finished attempt, so it must be confirmed.
+export function replayLevel(levelNo: number) {
+  return call<GameState>('POST', `/levels/${levelNo}/replay`, { confirmClear: true })
+}
+
 export function readyRound(roundId: number) {
   return call<GameState>('POST', `/game/rounds/${roundId}/ready`)
 }

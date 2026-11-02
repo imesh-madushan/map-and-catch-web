@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError } from '../api/http.ts'
-import { answerFish, answerWorld, getLevels, leaveBonus, playBonus, readyRound, resetLevel, skipBonus, startLevel } from '../api/game.ts'
+import { answerFish, answerWorld, getLevels, leaveBonus, playBonus, readyRound, replayLevel, resetLevel, skipBonus, startLevel } from '../api/game.ts'
 import type { GameState, LevelView, Question } from '../api/game.ts'
 import { DevBadge } from '../components/DevBadge.tsx'
 import { FishScreen } from '../components/FishScreen.tsx'
@@ -224,6 +224,7 @@ export function PlayPage({ level }: { level: number }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [busy, setBusy] = useState(false)
+  const [confirmReplay, setConfirmReplay] = useState(false)
   // The address that actually loaded, so the question shows the same picture the Ready step fetched.
   const [clue, setClue] = useState<{ id: number; src: string } | null>(null)
 
@@ -350,6 +351,13 @@ export function PlayPage({ level }: { level: number }) {
       setGame(await skipBonus(level))
     })
 
+  const replay = () =>
+    run(async () => {
+      setFeedback(null)
+      setConfirmReplay(false)
+      setGame(await replayLevel(level))
+    })
+
   const restart = () =>
     run(async () => {
       setFeedback(null)
@@ -392,6 +400,26 @@ export function PlayPage({ level }: { level: number }) {
         <Link to="/dashboard" className="button-play">
           Back to levels
         </Link>
+        {confirmReplay ? (
+          <div className="leave-box">
+            <p>
+              <strong>Play this level again?</strong> Your {game.points + game.bonusPoints} points here are removed now. Only your new play
+              counts.
+            </p>
+            <div className="notice-actions">
+              <button className="button-small button-danger" type="button" disabled={busy} onClick={replay}>
+                Clear my points and replay
+              </button>
+              <button className="button-small" type="button" onClick={() => setConfirmReplay(false)}>
+                Keep my score
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button className="button-small" type="button" disabled={busy} onClick={() => setConfirmReplay(true)}>
+            Play this level again
+          </button>
+        )}
       </Result>
     )
   } else if (game.heartsRemaining <= 0 || game.status === 'RESET') {
