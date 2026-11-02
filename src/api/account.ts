@@ -71,7 +71,12 @@ export function signOutOtherSessions(password: string) {
   return call<null>('DELETE', '/me/sessions', { password })
 }
 
-// No level means the overall ranking.
+// The level numbers that have a ranking, the highest first.
+export function getLeaderboardLevels() {
+  return call<number[]>('GET', '/leaderboard/levels')
+}
+
+// No level means the overall ranking. In it, levelNo is the highest level the player reached.
 export function getLeaderboard(level: number | null) {
   return call<LeaderboardEntry[]>('GET', level === null ? '/leaderboard' : `/leaderboard?level=${level}`)
 }
