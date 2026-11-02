@@ -11,9 +11,9 @@ type Target = { kind: 'one'; id: string } | { kind: 'others' }
 const SHOWN_AT_FIRST = 3
 const LOOPBACK = new Set(['127.0.0.1', '::1', '0:0:0:0:0:0:0:1'])
 
-// A computer talking to itself has no useful address to show.
+// A connection from the same machine or network has no useful address to show.
 function whereOf(session: DeviceSession) {
-  return LOOPBACK.has(session.ip) ? 'This computer (local network)' : `${session.location} · ${session.ip}`
+  return LOOPBACK.has(session.ip) ? 'Local network' : `${session.location} · ${session.ip}`
 }
 
 function isPhone(device: string) {
@@ -82,7 +82,7 @@ function PasswordBox({
   )
 }
 
-// The devices this account is signed in on, with a way to sign each one out.
+// The sessions this account is signed in on, with a way to sign each one out.
 export function SessionsCard() {
   const [list, setList] = useState<SessionList | null>(null)
   const [target, setTarget] = useState<Target | null>(null)
@@ -94,7 +94,7 @@ export function SessionsCard() {
   const load = useCallback(() => {
     getSessions()
       .then(setList)
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load your devices.'))
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Could not load your sessions.'))
   }, [])
 
   useEffect(() => {
@@ -106,13 +106,13 @@ export function SessionsCard() {
   if (!list) {
     return (
       <section className="panel-card panel-wide">
-        <p className="eyebrow">Your devices</p>
+        <p className="eyebrow">Active sessions</p>
         {error ? (
           <p className="banner" role="alert">
             {error}
           </p>
         ) : (
-          <p className="muted">Loading your devices…</p>
+          <p className="muted">Loading your sessions…</p>
         )}
       </section>
     )
@@ -125,7 +125,7 @@ export function SessionsCard() {
   const others = list.sessions.filter((session) => !session.current)
   const visible = showAll ? list.sessions : list.sessions.slice(0, SHOWN_AT_FIRST)
 
-  // Devices that signed in after this one can be signed out at once. Older ones need the password.
+  // Sessions that started after this one can be signed out at once. Older ones need the password.
   const isNewer = (session: DeviceSession) => !!current && Date.parse(session.startedAt) > Date.parse(current.startedAt)
 
   const run = async (action: () => Promise<unknown>) => {
@@ -155,9 +155,10 @@ export function SessionsCard() {
 
   return (
     <section className="panel-card panel-wide">
-      <p className="eyebrow">Your devices</p>
+      <p className="eyebrow">Active sessions</p>
       <p className="muted device-intro">
-        These devices are signed in to your account. If you see one you do not know, sign it out.
+        Each time you sign in starts a session. The one marked Current session is the one you are using now. If you see one
+        you do not recognise, sign it out.
       </p>
 
       <ul className="devices">
@@ -172,7 +173,7 @@ export function SessionsCard() {
                 <div className="device-info">
                   <strong>
                     {session.device}
-                    {session.current && <span className="badge">This device</span>}
+                    {session.current && <span className="badge">Current session</span>}
                   </strong>
                   <span className="muted">{whereOf(session)}</span>
                   <span className="muted">
@@ -217,14 +218,14 @@ export function SessionsCard() {
 
       {locked && others.length > 0 && (
         <p className="device-note">
-          Older devices unlock at <strong>{unlockTime}</strong>. Until then you can only sign out devices that signed in after this one. This
+          Older sessions unlock at <strong>{unlockTime}</strong>. Until then you can only sign out sessions that started after this one. This
           protects your account if someone else just got in.
         </p>
       )}
 
       {others.length > 0 &&
         (target?.kind === 'others' ? (
-          <PasswordBox text="Enter your password to sign out every other device." busy={busy} error={error} onConfirm={confirm} onCancel={cancel} />
+          <PasswordBox text="Enter your password to sign out every other session." busy={busy} error={error} onConfirm={confirm} onCancel={cancel} />
         ) : (
           <button
             className="button-small button-danger"
@@ -236,7 +237,7 @@ export function SessionsCard() {
               setError(null)
             }}
           >
-            Sign out all other devices
+            Sign out all other sessions
           </button>
         ))}
 
