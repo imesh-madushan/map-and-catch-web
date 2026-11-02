@@ -1,6 +1,5 @@
 import { navigate, usePath } from '../router.ts'
 import { clearSession } from '../session.ts'
-import { DevBadge } from './DevBadge.tsx'
 import { Link } from './Link.tsx'
 import { Logo } from './Logo.tsx'
 
@@ -34,7 +33,6 @@ export function AppHeader({ displayName, username }: { displayName: string; user
       <Link to="/dashboard" className="app-logo" label="Map & Catch home">
         <Logo />
       </Link>
-      <DevBadge />
       <nav className="app-nav" aria-label="Main">
         {LINKS.map(([to, label]) => (
           <Link key={to} to={to} className={path.startsWith(to) ? 'app-nav-link app-nav-active' : 'app-nav-link'}>

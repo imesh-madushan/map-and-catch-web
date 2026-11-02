@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { ApiError } from '../api/http.ts'
 import { answerFish, answerWorld, getLevels, leaveBonus, playBonus, readyRound, replayLevel, resetLevel, skipBonus, startLevel } from '../api/game.ts'
 import type { GameState, LevelView, Question } from '../api/game.ts'
-import { DevBadge } from '../components/DevBadge.tsx'
+import { DevBar } from '../components/DevBar.tsx'
 import { FishScreen } from '../components/FishScreen.tsx'
 import { Hearts } from '../components/Hearts.tsx'
 import { LiveNotices } from '../components/LiveNotices.tsx'
@@ -32,7 +32,6 @@ function Bar({ game, settings, left }: { game: GameState; settings: LevelView; l
         ← Levels
       </Link>
       <span className="play-level">Level {game.levelNo}</span>
-      <DevBadge />
       <Hearts left={game.heartsRemaining} total={settings.startingHearts} />
       <span className="play-points">{game.points} pts</span>
       {left !== null && <span className={lowTime ? 'play-timer play-timer-low' : 'play-timer'}>{formatTime(left)}</span>}
@@ -537,7 +536,9 @@ export function PlayPage({ level }: { level: number }) {
   }
 
   return (
-    <div className="play">
+    <>
+      <DevBar />
+      <div className="play">
       <LiveNotices token={session.token} />
       <Bar game={game} settings={settings} left={left} />
       <Progress game={game} />
@@ -547,6 +548,7 @@ export function PlayPage({ level }: { level: number }) {
         </p>
       )}
       {body}
-    </div>
+      </div>
+    </>
   )
 }

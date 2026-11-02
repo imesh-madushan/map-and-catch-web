@@ -50,7 +50,6 @@ export type GameState = {
   totalTimeSec: number
   bonusStatus: 'NONE' | 'PENDING' | 'ACTIVE' | 'DONE'
   completedAt: string | null
-  practice: boolean
   question: Question | null
 }
 

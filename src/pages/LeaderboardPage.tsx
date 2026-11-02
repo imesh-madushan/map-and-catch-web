@@ -5,7 +5,6 @@ import { getLevels } from '../api/game.ts'
 import type { LevelView } from '../api/game.ts'
 import type { LeaderboardEntry } from '../api/account.ts'
 import { AppLayout } from '../components/AppLayout.tsx'
-import { isLocal } from '../config.ts'
 import { formatTime } from '../format.ts'
 import { useSession } from '../useSession.ts'
 
@@ -47,7 +46,6 @@ function Board({ level, me }: { level: number | null; me: number }) {
       <div className="empty">
         <p className="empty-title">No scores here yet</p>
         <p className="muted">Finish a level to join the board.</p>
-        {isLocal && <p className="muted">Local play never counts on the leaderboard.</p>}
       </div>
     )
   }
@@ -218,7 +216,6 @@ export function LeaderboardPage() {
         <p className="my-score">
           <strong>Your {yours.levelNo === level ? `Level ${level}` : 'play'}:</strong> {yours.points.toLocaleString()} pts · {formatTime(yours.totalTimeSec)} ·{' '}
           {yours.mistakes} {yours.mistakes === 1 ? 'mistake' : 'mistakes'}
-          {isLocal && <span className="muted"> · local play is practice, so it is not ranked</span>}
         </p>
       )}
       <Board key={level ?? 'overall'} level={level} me={session.playerId} />
