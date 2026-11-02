@@ -81,6 +81,19 @@ export function answerWorld(roundId: number, choice: string) {
   return call<AnswerResult>('POST', '/game/answer', { roundId, choice, requestId: crypto.randomUUID() })
 }
 
+export function playBonus(levelNo: number) {
+  return call<GameState>('POST', `/game/bonus/${levelNo}/play`)
+}
+
+export function answerFish(roundId: number, fish: number, chest: number) {
+  return call<AnswerResult>('POST', '/game/bonus/answer', { roundId, fish, chest, requestId: crypto.randomUUID() })
+}
+
+// Leaving a running bonus costs two hearts.
+export function leaveBonus(levelNo: number) {
+  return call<GameState>('POST', `/game/bonus/${levelNo}/leave`)
+}
+
 export function skipBonus(levelNo: number) {
   return call<GameState>('POST', `/game/bonus/${levelNo}/skip`)
 }

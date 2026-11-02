@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ApiError } from '../api/http.ts'
-import { answerWorld, getLevels, readyRound, resetLevel, skipBonus, startLevel } from '../api/game.ts'
+import { answerFish, answerWorld, getLevels, leaveBonus, playBonus, readyRound, resetLevel, skipBonus, startLevel } from '../api/game.ts'
 import type { GameState, LevelView, Question } from '../api/game.ts'
 import { DevBadge } from '../components/DevBadge.tsx'
+import { FishScreen } from '../components/FishScreen.tsx'
 import { Hearts } from '../components/Hearts.tsx'
 import { LiveNotices } from '../components/LiveNotices.tsx'
 import { Link } from '../components/Link.tsx'
@@ -13,7 +14,12 @@ import { navigate } from '../router.ts'
 import { loadSession } from '../session.ts'
 import { useSecondsLeft } from '../useSecondsLeft.ts'
 
-type Feedback = { kind: 'correct'; points: number } | { kind: 'wrong' } | { kind: 'timeout' } | null
+type Feedback =
+  | { kind: 'correct'; points: number }
+  | { kind: 'wrong' }
+  | { kind: 'timeout'; fish: boolean }
+  | { kind: 'fish'; correct: boolean; points: number }
+  | null
 
 const message = (reason: unknown) => (reason instanceof Error ? reason.message : 'Something went wrong. Please try again.')
 
@@ -58,11 +64,14 @@ function ReadyScreen({
   busy,
   onReady,
   onLoaded,
+  onSkip,
 }: {
   question: Question
   busy: boolean
   onReady: () => void
   onLoaded: (src: string) => void
+  // Only a prepared bonus can be skipped without cost.
+  onSkip?: () => void
 }) {
   // Capital questions have no picture, so there is nothing to wait for.
   const [loaded, setLoaded] = useState(!question.imageUrl)
@@ -132,6 +141,11 @@ function ReadyScreen({
       ) : (
         <button className="button" type="button" disabled={!loaded || busy} onClick={onReady}>
           {loaded ? "Ready — show me the clue" : 'Getting ready…'}
+        </button>
+      )}
+      {onSkip && (
+        <button className="button-small" type="button" disabled={busy} onClick={onSkip}>
+          Skip the bonus
         </button>
       )}
     </div>
@@ -216,6 +230,7 @@ export function PlayPage({ level }: { level: number }) {
   const question = game?.question ?? null
   const left = useSecondsLeft(question?.status === 'ACTIVE' ? question.deadlineAt : null)
   const roundId = question?.id
+  const fishRound = question?.gameType === 'FISH_BONUS'
 
   useEffect(() => {
     document.title = `Level ${level} · Map & Catch`
@@ -250,11 +265,11 @@ export function PlayPage({ level }: { level: number }) {
 
     startLevel(level)
       .then((state) => {
-        setFeedback({ kind: 'timeout' })
+        setFeedback({ kind: 'timeout', fish: fishRound })
         setGame(state)
       })
       .catch((reason: unknown) => setNotice(message(reason)))
-  }, [left, roundId, level])
+  }, [left, roundId, level, fishRound])
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
@@ -306,6 +321,27 @@ export function PlayPage({ level }: { level: number }) {
       const result = await answerWorld(question.id, choice)
       setGame(result.state)
       setFeedback(result.correct ? { kind: 'correct', points: result.pointsEarned } : { kind: 'wrong' })
+    })
+
+  const play = () =>
+    run(async () => {
+      setFeedback(null)
+      setGame(await playBonus(level))
+    })
+
+  const guessFish = (fish: number, chest: number) =>
+    run(async () => {
+      if (!question) return
+      const result = await answerFish(question.id, fish, chest)
+      setGame(result.state)
+      setFeedback({ kind: 'fish', correct: result.correct, points: result.pointsEarned })
+    })
+
+  const leave = () =>
+    run(async () => {
+      setFeedback(null)
+      setGame(await leaveBonus(level))
+      setNotice('You left the bonus and lost 2 hearts.')
     })
 
   const skip = () =>
@@ -367,31 +403,48 @@ export function PlayPage({ level }: { level: number }) {
       </Result>
     )
   } else if (game.bonusStatus === 'PENDING' && !question) {
+    const canPlay = game.heartsRemaining >= 2
     body = (
       <Result
         tone="good"
         title="Fish bonus!"
-        text="A bonus round is waiting. Skipping it costs nothing, and the Fish bonus game itself is coming soon."
+        text={
+          canPlay
+            ? 'Count the fish and the treasure chests before the time runs out. A right count earns bonus points. A wrong count, or leaving, costs 2 hearts. Skipping costs nothing.'
+            : 'You need at least 2 hearts to play the bonus. Skipping costs nothing.'
+        }
       >
-        <button className="button" type="button" disabled>
-          Play the bonus (soon)
-        </button>
+        {canPlay && (
+          <button className="button" type="button" disabled={busy} onClick={play}>
+            Play the bonus
+          </button>
+        )}
         <button className="button-small" type="button" disabled={busy} onClick={skip}>
           Skip the bonus
         </button>
       </Result>
     )
-  } else if (question?.gameType === 'FISH_BONUS') {
+  } else if (question?.gameType === 'FISH_BONUS' && question.status === 'PREPARED') {
     body = (
-      <Result
-        tone="bad"
-        title="Fish bonus in progress"
-        text="This bonus can't be played here yet. Its timer keeps running while you are away."
-      >
-        <Link to="/dashboard" className="button-play">
-          Back to levels
-        </Link>
-      </Result>
+      <ReadyScreen
+        key={question.id}
+        question={question}
+        busy={busy}
+        onReady={ready}
+        onSkip={skip}
+        onLoaded={(src) => setClue((current) => (current?.id === question.id && current.src === src ? current : { id: question.id, src }))}
+      />
+    )
+  } else if (question?.gameType === 'FISH_BONUS' && question.status === 'ACTIVE') {
+    body = (
+      <FishScreen
+        key={question.id}
+        question={question}
+        imageSrc={clue?.id === question.id ? clue.src : question.imageUrl}
+        busy={busy}
+        onSubmit={guessFish}
+        onLeave={leave}
+      />
     )
   } else if (question?.status === 'PREPARED') {
     body = (
@@ -413,6 +466,20 @@ export function PlayPage({ level }: { level: number }) {
         onChoose={choose}
       />
     )
+  } else if (feedback?.kind === 'fish') {
+    body = feedback.correct ? (
+      <Result tone="good" title="Bonus caught!" text={`+${feedback.points} bonus points`}>
+        <button className="button" type="button" disabled={busy} onClick={next}>
+          Next question
+        </button>
+      </Result>
+    ) : (
+      <Result tone="bad" title="Not this time" text="That count was not right, so you lost 2 hearts.">
+        <button className="button" type="button" disabled={busy} onClick={next}>
+          Next question
+        </button>
+      </Result>
+    )
   } else if (feedback?.kind === 'correct') {
     body = (
       <Result tone="good" title="Correct!" text={`+${feedback.points} points`}>
@@ -426,7 +493,13 @@ export function PlayPage({ level }: { level: number }) {
       <Result
         tone={feedback?.kind === 'timeout' ? 'bad' : 'good'}
         title={feedback?.kind === 'timeout' ? "Time's up" : 'Ready for the next one?'}
-        text={feedback?.kind === 'timeout' ? 'You lost a heart. A new question is waiting.' : 'A new question is waiting.'}
+        text={
+          feedback?.kind === 'timeout'
+            ? feedback.fish
+              ? 'The bonus timer ran out and you lost 2 hearts.'
+              : 'You lost a heart. A new question is waiting.'
+            : 'A new question is waiting.'
+        }
       >
         <button className="button" type="button" disabled={busy} onClick={next}>
           Next question
