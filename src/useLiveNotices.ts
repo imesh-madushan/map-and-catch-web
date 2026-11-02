@@ -12,7 +12,7 @@ const LONGEST_WAIT = 30000
 const MOST_SHOWN = 3
 
 // Keeps one live connection open while the player is signed in, and reconnects with growing pauses when it drops.
-export function useLiveNotices(token: string) {
+export function useLiveNotices(playerId: number) {
   const [notices, setNotices] = useState<Notice[]>([])
 
   useEffect(() => {
@@ -36,13 +36,12 @@ export function useLiveNotices(token: string) {
       while (!controller.signal.aborted) {
         try {
           await readStream(
-            token,
             (name, data) => {
               if (name === 'ready') {
                 wait = FIRST_WAIT
               }
 
-              // Another device signed this one out, so the token no longer works.
+              // Another device signed this one out, so the cookie no longer works.
               if (name === 'signed-out') {
                 controller.abort()
                 clearSession()
@@ -58,7 +57,7 @@ export function useLiveNotices(token: string) {
             controller.signal,
           )
         } catch (error) {
-          // A refused token means the session ended, so there is nothing to reconnect to.
+          // A refused cookie means the session ended, so there is nothing to reconnect to.
           if (controller.signal.aborted || (error instanceof ApiError && error.status === 401)) {
             return
           }
@@ -72,7 +71,7 @@ export function useLiveNotices(token: string) {
     void run()
 
     return () => controller.abort()
-  }, [token])
+  }, [playerId])
 
   const dismiss = (id: string) => setNotices((current) => current.filter((notice) => notice.id !== id))
 

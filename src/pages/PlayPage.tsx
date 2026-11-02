@@ -539,7 +539,7 @@ export function PlayPage({ level }: { level: number }) {
     <>
       <DevBar />
       <div className="play">
-      <LiveNotices token={session.token} />
+      <LiveNotices playerId={session.playerId} />
       <Bar game={game} settings={settings} left={left} />
       <Progress game={game} />
       {notice && (

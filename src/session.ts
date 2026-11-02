@@ -1,7 +1,7 @@
 const KEY = 'mapandcatch.session'
 
+// Only who the player is. The login itself lives in an httpOnly cookie that this code cannot read.
 export type Session = {
-  token: string
   playerId: number
   username: string
   displayName: string
@@ -50,7 +50,16 @@ export function loadSession(): Session | null {
     cachedRaw = raw
 
     try {
-      cachedSession = raw ? (JSON.parse(raw) as Session) : null
+      const stored = raw ? (JSON.parse(raw) as Session & { token?: string }) : null
+
+      // An older version kept the token here. It is removed so that no script can read it.
+      if (stored && 'token' in stored) {
+        delete stored.token
+        localStorage.setItem(KEY, JSON.stringify(stored))
+        cachedRaw = JSON.stringify(stored)
+      }
+
+      cachedSession = stored
     } catch {
       cachedSession = null
     }

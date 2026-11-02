@@ -9,7 +9,7 @@ export class ApiError extends Error {
   }
 }
 
-type Options = { body?: unknown; token?: string; headers?: Record<string, string> }
+type Options = { body?: unknown; headers?: Record<string, string> }
 
 export async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, options: Options = {}): Promise<T> {
   const headers: Record<string, string> = { ...options.headers }
@@ -18,16 +18,14 @@ export async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path
     headers['Content-Type'] = 'application/json'
   }
 
-  if (options.token) {
-    headers.Authorization = `Bearer ${options.token}`
-  }
-
   let response: Response
 
   try {
     response = await fetch(API_URL + path, {
       method,
       headers,
+      // The login is an httpOnly cookie. It is sent by the browser and cannot be read by this code.
+      credentials: 'include',
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch {

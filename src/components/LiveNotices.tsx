@@ -3,8 +3,8 @@ import { navigate } from '../router.ts'
 import { useLiveNotices } from '../useLiveNotices.ts'
 
 // Warns right away when someone signs in to the account, whichever page is open.
-export function LiveNotices({ token }: { token: string }) {
-  const { notices, dismiss } = useLiveNotices(token)
+export function LiveNotices({ playerId }: { playerId: number }) {
+  const { notices, dismiss } = useLiveNotices(playerId)
 
   if (notices.length === 0) {
     return null

@@ -2,7 +2,7 @@ import { navigate } from '../router.ts'
 import { clearSession, loadSession } from '../session.ts'
 import { ApiError, request } from './http.ts'
 
-// Every call after signing in needs the player's token. An expired or missing session sends them back to sign in.
+// Every call after signing in is made with the login cookie. An expired or missing session sends them back to sign in.
 export async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const session = loadSession()
 
@@ -12,7 +12,7 @@ export async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: s
   }
 
   try {
-    return await request<T>(method, path, { body, token: session.token })
+    return await request<T>(method, path, { body })
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       clearSession()

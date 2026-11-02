@@ -1,14 +1,15 @@
 import { API_URL } from '../config.ts'
 import { ApiError } from './http.ts'
 
-// The browser's EventSource cannot send an Authorization header, so the stream is read with fetch instead.
+// The stream is read with fetch, which lets the code handle each message and reconnect by itself.
 // The server sends events as text blocks separated by a blank line, such as "event:login" and "data:{...}".
-export async function readStream(token: string, onEvent: (name: string, data: string) => void, signal: AbortSignal) {
+export async function readStream(onEvent: (name: string, data: string) => void, signal: AbortSignal) {
   let response: Response
 
   try {
     response = await fetch(`${API_URL}/me/events`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
+      headers: { Accept: 'text/event-stream' },
+      credentials: 'include',
       signal,
     })
   } catch {

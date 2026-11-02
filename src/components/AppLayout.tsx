@@ -10,7 +10,7 @@ export function AppLayout({ session, children }: { session: Session; children: R
     <div className="app">
       <AppHeader displayName={session.displayName} username={session.username} />
       <DevBar />
-      <LiveNotices token={session.token} />
+      <LiveNotices playerId={session.playerId} />
       <main className="app-main">{children}</main>
     </div>
   )

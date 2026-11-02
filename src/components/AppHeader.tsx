@@ -1,3 +1,4 @@
+import { logout } from '../api/auth.ts'
 import { navigate, usePath } from '../router.ts'
 import { clearSession } from '../session.ts'
 import { Link } from './Link.tsx'
@@ -23,7 +24,14 @@ function initials(name: string) {
 export function AppHeader({ displayName, username }: { displayName: string; username: string }) {
   const path = usePath()
 
-  const signOut = () => {
+  // The server ends the session and clears the cookie. The page signs out even if the server cannot be reached.
+  const signOut = async () => {
+    try {
+      await logout()
+    } catch {
+      // The cookie then simply expires on its own.
+    }
+
     clearSession()
     navigate('/login')
   }

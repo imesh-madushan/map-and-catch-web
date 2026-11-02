@@ -15,3 +15,8 @@ export function login(username: string, password: string) {
 export function register(displayName: string, username: string, password: string) {
   return request<Session>('POST', '/auth/register', { body: { displayName, username, password } })
 }
+
+// Ends the session on the server and makes the browser forget the cookie.
+export function logout() {
+  return request<null>('POST', '/auth/logout')
+}
